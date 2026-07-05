@@ -15,12 +15,8 @@ Base.metadata.create_all(bind=engine)
 def health():
     return {"message": "FastAPI is running successfully!"}
 
-
-# =====================================================================
-# ---------------------- ROOM TYPE ENDPOINTS (CRUD) -------------------
-# =====================================================================
-
-# 1. CREATE Room Type
+#ROOM_TYPE
+#CREATE Room Type
 @app.post("/roomType")
 def add_room_type(roomtype: RoomTypeCreate, db: Session = Depends(get_db)):
     existing = db.query(Room_Type).filter(
@@ -37,14 +33,12 @@ def add_room_type(roomtype: RoomTypeCreate, db: Session = Depends(get_db)):
 
     return new_room_type
 
-
-# 2. READ All Room Types
+# READ All Room Types
 @app.get("/roomType")
 def get_all_room_types(db: Session = Depends(get_db)):
     return db.query(Room_Type).all()
 
-
-# 3. READ Specific Room Type by ID
+#READ Specific Room Type by ID
 @app.get("/roomType/{room_type_id}")
 def get_room_type_by_id(room_type_id: int, db: Session = Depends(get_db)):
     room_type = db.query(Room_Type).filter(Room_Type.RoomType_id == room_type_id).first()
@@ -52,23 +46,19 @@ def get_room_type_by_id(room_type_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Room type not found.")
     return room_type
 
-
-# 4. UPDATE Room Type by ID
+#UPDATE Room Type by ID
 @app.put("/roomType/{room_type_id}")
 def update_room_type(room_type_id: int, roomtype_data: RoomTypeCreate, db: Session = Depends(get_db)):
     room_type_record = db.query(Room_Type).filter(Room_Type.RoomType_id == room_type_id).first()
     if not room_type_record:
         raise HTTPException(status_code=404, detail="Room type not found.")
 
-    # Validation: Prevent renaming to a room type that already exists elsewhere
     existing = db.query(Room_Type).filter(
         Room_Type.room_type == roomtype_data.room_type,
-        Room_Type.RoomType_id != room_type_id
-    ).first()
+        Room_Type.RoomType_id != room_type_id).first()
     if existing:
         raise HTTPException(status_code=400, detail="Another room type with this name already exists.")
-
-    # Apply updates
+    
     room_type_record.room_type = roomtype_data.room_type
     room_type_record.price = roomtype_data.price
     
@@ -77,7 +67,7 @@ def update_room_type(room_type_id: int, roomtype_data: RoomTypeCreate, db: Sessi
     return room_type_record
 
 
-# 5. DELETE Room Type by ID
+#DELETE Room Type by ID
 @app.delete("/roomType/{room_type_id}")
 def delete_room_type(room_type_id: int, db: Session = Depends(get_db)):
     room_type_record = db.query(Room_Type).filter(Room_Type.RoomType_id == room_type_id).first()
@@ -86,26 +76,20 @@ def delete_room_type(room_type_id: int, db: Session = Depends(get_db)):
     
     db.delete(room_type_record)
     db.commit()
-    return {"message": f"Room Type with ID {room_type_id} has been deleted successfully."}
+    return {f"Room Type with ID {room_type_id} has been deleted successfully."}
 
-
-# =====================================================================
-# ------------------------ ROOMS ENDPOINTS (CRUD) ---------------------
-# =====================================================================
-
-# 1. CREATE Room
+#ROOMS
+# CREATE Room
 @app.post("/rooms")
 def add_room(room: RoomCreate, db: Session = Depends(get_db)):
     room_type = db.query(Room_Type).filter(
-        Room_Type.RoomType_id == room.room_type_id
-    ).first()
+        Room_Type.RoomType_id == room.room_type_id).first()
 
     if room_type is None:
         raise HTTPException(status_code=400, detail="Invalid room_type_id.")
 
     existing_room = db.query(Room).filter(
-        Room.room_number == room.room_number
-    ).first()
+        Room.room_number == room.room_number).first()
 
     if existing_room:
         raise HTTPException(status_code=400, detail="Room number already exists.")
@@ -118,13 +102,13 @@ def add_room(room: RoomCreate, db: Session = Depends(get_db)):
     return new_room
 
 
-# 2. READ All Rooms
+# READ All Rooms
 @app.get("/rooms")
 def get_all_rooms(db: Session = Depends(get_db)):
     return db.query(Room).all()
 
 
-# 3. READ Specific Room by ID
+# READ Specific Room by ID
 @app.get("/rooms/{room_id}")
 def get_room_by_id(room_id: int, db: Session = Depends(get_db)):
     room_record = db.query(Room).filter(Room.Room_id == room_id).first()
@@ -133,27 +117,23 @@ def get_room_by_id(room_id: int, db: Session = Depends(get_db)):
     return room_record
 
 
-# 4. UPDATE Room by ID
+# UPDATE Room by ID
 @app.put("/rooms/{room_id}")
 def update_room(room_id: int, room_data: RoomCreate, db: Session = Depends(get_db)):
     room_record = db.query(Room).filter(Room.Room_id == room_id).first()
     if not room_record:
         raise HTTPException(status_code=404, detail="Room not found.")
 
-    # Validation: Ensure the updated room type ID is valid
     room_type = db.query(Room_Type).filter(Room_Type.RoomType_id == room_data.room_type_id).first()
     if room_type is None:
         raise HTTPException(status_code=400, detail="Invalid room_type_id.")
 
-    # Validation: Prevent duplicating a room number assigned to another room asset
     existing_room = db.query(Room).filter(
         Room.room_number == room_data.room_number,
-        Room.Room_id != room_id
-    ).first()
+        Room.Room_id != room_id).first()
     if existing_room:
         raise HTTPException(status_code=400, detail="Room number already exists.")
 
-    # Apply updates
     room_record.room_number = room_data.room_number
     room_record.room_type_id = room_data.room_type_id
 
@@ -162,7 +142,7 @@ def update_room(room_id: int, room_data: RoomCreate, db: Session = Depends(get_d
     return room_record
 
 
-# 5. DELETE Room by ID
+# DELETE Room by ID
 @app.delete("/rooms/{room_id}")
 def delete_room(room_id: int, db: Session = Depends(get_db)):
     room_record = db.query(Room).filter(Room.Room_id == room_id).first()
@@ -171,13 +151,9 @@ def delete_room(room_id: int, db: Session = Depends(get_db)):
     
     db.delete(room_record)
     db.commit()
-    return {"message": f"Room with ID {room_id} has been deleted successfully."}
+    return {f"Room with ID {room_id} has been deleted successfully."}
 
-
-# =====================================================================
-# -------------------------------- GUEST ------------------------------
-# =====================================================================
-
+#GUEST
 @app.post("/Guest")
 def add_guest(guest: GuestCreate, db: Session = Depends(get_db)):
     new_guest = Guest(**guest.model_dump())
@@ -187,19 +163,15 @@ def add_guest(guest: GuestCreate, db: Session = Depends(get_db)):
 
     return new_guest
 
-
-# =====================================================================
-# ------------------------------- BOOKING -----------------------------
-# =====================================================================
 @app.post("/Booking")
 def create_booking(booking: BookingCreate, db: Session = Depends(get_db)):
     try:
-        # Step 1: Check Guest Exists
+
         guest = db.query(Guest).filter(Guest.Guest_id == booking.guest_id).first()
         if not guest:
-            # Save failed record to history
+
             failed_booking = Booking(
-                guest_id=None, # Set to None because DB will reject invalid FKs
+                guest_id=None,
                 room_type_id=None,
                 room_id=None,
                 check_in_date=booking.check_in_date,
@@ -214,12 +186,11 @@ def create_booking(booking: BookingCreate, db: Session = Depends(get_db)):
             db.commit()
             raise HTTPException(status_code=404, detail="Guest not found")
 
-        # Step 2: Check Room Type Exists
         room_type = db.query(Room_Type).filter(Room_Type.RoomType_id == booking.room_type_id).first()
         if not room_type:
             failed_booking = Booking(
                 guest_id=booking.guest_id,
-                room_type_id=None, # Set to None because DB will reject invalid FKs
+                room_type_id=None,
                 room_id=None,
                 check_in_date=booking.check_in_date,
                 check_out_date=booking.check_out_date,
@@ -233,7 +204,6 @@ def create_booking(booking: BookingCreate, db: Session = Depends(get_db)):
             db.commit()
             raise HTTPException(status_code=400, detail="Invalid room type")
 
-        # Step 3: Find Available Room (Auto-assigns the FIRST room matching room_type_id)
         room = db.query(Room).filter(Room.room_type_id == booking.room_type_id).first()
         if not room:
             failed_booking = Booking(
@@ -252,17 +222,14 @@ def create_booking(booking: BookingCreate, db: Session = Depends(get_db)):
             db.commit()
             raise HTTPException(status_code=400, detail="No room available")
 
-        # Step 4: Calculate Duration
         days = duration(booking.check_in_date, booking.check_out_date)
 
-        # Step 5 & 6: Calculate Total Amount
         amount = total_amount(room_type.price, booking.check_in_date, booking.check_out_date)
 
-        # Step 8: Insert Successful Booking
         new_booking = Booking(
             guest_id=booking.guest_id,
             room_type_id=booking.room_type_id,
-            room_id=room.Room_id, # Safely assigned automatically!
+            room_id=room.Room_id,
             check_in_date=booking.check_in_date,
             check_out_date=booking.check_out_date,
             number_of_guest=booking.number_of_guest,
@@ -275,7 +242,6 @@ def create_booking(booking: BookingCreate, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(new_booking)
 
-        # Step 7: Generate Booking Reference using generated ID
         new_booking.booking_reference = generate_booking_reference(new_booking.Booking_id)
         db.commit()
         db.refresh(new_booking)
